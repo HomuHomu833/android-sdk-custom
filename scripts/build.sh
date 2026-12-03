@@ -309,6 +309,23 @@ case "$PLATFORM" in
 esac
 export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCOPY CROSS_LDFLAGS
 
+# Linux: replace libc's malloc with mimalloc in every executable. musl's takes
+# a global lock, so threaded tools like aapt2 crawl on it.
+MIMALLOC_VERSION=2.2.4
+case "$PLATFORM" in
+  linux)
+    MI_SRC="$BUILD_DIR/mimalloc-$MIMALLOC_VERSION"
+    if [ ! -f "$MI_SRC/src/static.c" ]; then
+      log "Fetching mimalloc $MIMALLOC_VERSION"
+      fetch_unpack "https://github.com/microsoft/mimalloc/archive/refs/tags/v$MIMALLOC_VERSION.tar.gz" \
+        "$BUILD_DIR/mimalloc.tar.gz" "$BUILD_DIR"
+    fi
+    log "Building mimalloc"
+    "$CROSS_CC" -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -fno-sanitize=undefined -ftls-model=local-exec \
+      -I"$MI_SRC/include" -c "$MI_SRC/src/static.c" -o "$BUILD_DIR/mimalloc.o"
+    EXE_LDFLAGS_EXTRA="$EXE_LDFLAGS_EXTRA $BUILD_DIR/mimalloc.o" ;;
+esac
+
 ADBMDNS_RUST_TARGET=""
 case "$PLATFORM" in
   bionic)
