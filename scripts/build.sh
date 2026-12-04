@@ -312,8 +312,9 @@ export CROSS_CC CROSS_CXX CROSS_LD CROSS_AR CROSS_RANLIB CROSS_STRIP CROSS_OBJCO
 # Linux and BSD: replace libc's malloc with mimalloc in every executable. musl's
 # takes a global lock, so threaded tools like aapt2 crawl on it.
 MIMALLOC_VERSION=2.2.4
-case "$PLATFORM" in
-  linux|bsd)
+case "$PLATFORM-${TARGET%%-*}" in
+  *-sparc64) ;;
+  linux-*|bsd-*)
     MI_SRC="$BUILD_DIR/mimalloc-$MIMALLOC_VERSION"
     if [ ! -f "$MI_SRC/src/static.c" ]; then
       log "Fetching mimalloc $MIMALLOC_VERSION"
